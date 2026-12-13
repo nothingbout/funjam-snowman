@@ -5,7 +5,7 @@ class SceneManager {
     private var _initialized: Bool = false
     private var _mainMenuScene: MainMenuScene
     private var _stationScene: StationScene? = nil
-    private var _gameScene: GameScene? = nil
+    private var _gameScene: AsteroidsGameScene? = nil
     private var _gotoMainMenuScene: Bool = false
     private var _gotoStationScene: Bool = false
     private var _gotoGameScene: Bool = false
@@ -18,6 +18,7 @@ class SceneManager {
         _mainMenuScene.onStation.addListener { [weak self] in
             self?._gotoStationScene = true
         }
+        _gotoGameScene = true
     }
     
     func update(_ context: UpdateContext) {
@@ -51,9 +52,9 @@ class SceneManager {
             _gotoGameScene = false
             PlayerData.shared.save(storage: context.storage)
             _stationScene = nil
-            _gameScene = GameScene()
+            _gameScene = AsteroidsGameScene()
             _gameScene?.onGameOver.addListener { [weak self] in
-                self?._gotoStationScene = true
+                self?._gotoGameScene = true
             }
         }
 

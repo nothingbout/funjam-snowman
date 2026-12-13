@@ -25,16 +25,16 @@ class PlayerData: Codable {
     }
 
     static func load(storage: WebStorage) {
-        if let json = storage.load(key: "playerData") {
-            if let data = json.data(using: .utf8) {
-                if let playerData = try? JSONDecoder().decode(PlayerData.self, from: data) {
-                    PlayerData.shared = playerData
-                }
-                else {
-                    print("Failed to decode player data")
-                }
-            }
-        }
+        // if let json = storage.load(key: "playerData") {
+        //     if let data = json.data(using: .utf8) {
+        //         if let playerData = try? JSONDecoder().decode(PlayerData.self, from: data) {
+        //             PlayerData.shared = playerData
+        //         }
+        //         else {
+        //             print("Failed to decode player data")
+        //         }
+        //     }
+        // }
         // PlayerData.shared.ore = 10000000
     }
     

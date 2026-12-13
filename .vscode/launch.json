@@ -4,18 +4,18 @@
             "type": "lldb",
             "request": "launch",
             "args": [],
-            "cwd": "${workspaceFolder:asteroids}",
+            "cwd": "${workspaceFolder:snowman}",
             "name": "Debug App",
-            "program": "${workspaceFolder:asteroids}/.build/debug/App",
+            "program": "${workspaceFolder:snowman}/.build/debug/App",
             "preLaunchTask": "swift: Build Debug App"
         },
         {
             "type": "lldb",
             "request": "launch",
             "args": [],
-            "cwd": "${workspaceFolder:asteroids}",
+            "cwd": "${workspaceFolder:snowman}",
             "name": "Release App",
-            "program": "${workspaceFolder:asteroids}/.build/release/App",
+            "program": "${workspaceFolder:snowman}/.build/release/App",
             "preLaunchTask": "swift: Build Release App"
         }
     ]

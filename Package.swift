@@ -4,7 +4,7 @@
 import PackageDescription
 
 let package = Package(
-    name: "funjam-asteroids",
+    name: "funjam-snowman",
     platforms: [.macOS(.v15)],
     products: [],
     dependencies: [

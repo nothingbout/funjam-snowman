@@ -57,4 +57,13 @@ public struct Rect: Equatable, Hashable, Sendable {
     @inlinable public func outset(by amount: Double) -> Rect {
         return Rect(position: position - Vector2(amount, amount), size: size + Vector2(amount * 2.0, amount * 2.0))
     }
+
+    public func boundaryLineSegments() -> [(Vector2, Vector2)] {
+        return [
+            (Vector2(xMin, yMin), Vector2(xMax, yMin)),
+            (Vector2(xMax, yMin), Vector2(xMax, yMax)),
+            (Vector2(xMax, yMax), Vector2(xMin, yMax)),
+            (Vector2(xMin, yMax), Vector2(xMin, yMin)),
+        ]
+    }
 }

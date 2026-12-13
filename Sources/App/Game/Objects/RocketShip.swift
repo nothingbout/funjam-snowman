@@ -17,14 +17,18 @@ class RocketShip {
     private let _energyPerShot: Double = 0.0
     private var _timeBetweenShots: Double = 0.1
 
-    private var _fuel: Double = 100.0
-    private var _thrustFuelConsumptionRate: Double = 10.0
-    private var _rotateFuelConsumptionRate: Double = 2.0
+    private var _fuel: Double = 500.0
+    private var _thrustFuelConsumptionRate: Double = 15.0
+    private var _rotateFuelConsumptionRate: Double = 0.0
 
     private var _timeSinceFiredProjectile: Double = Double.infinity
 
     private let _bodyObject: RenderObject
     private var _thrustObjects: [RenderObject] = []
+
+    private var _hasStarted = false
+
+    public var infiniteFuel = false
 
     var shipSize: Double { _shipSize }
     var health: Double { _health }
@@ -34,6 +38,8 @@ class RocketShip {
     var timeSinceHit: Double { _timeSinceHit }
     var position: Vector2 { _position }
     var velocity: Vector2 { _velocity }
+    var radius: Double { _shipSize * 0.5 }
+    var hasStarted: Bool { _hasStarted }
 
     init() {
         _bodyObject = RenderObject(
@@ -66,7 +72,7 @@ class RocketShip {
         _velocity = .zero
     }
 
-    var forwardsDirection: Vector2 { Vector2(angle: _rotation) }
+    public var forwardsDirection: Vector2 { Vector2(angle: _rotation) }
 
     func update(_ context: UpdateContext, arenaBounds: Rect) {
         let deltaTime = context.frameTime.deltaSeconds
@@ -80,6 +86,7 @@ class RocketShip {
 
         var inputThrustAmount = 0.0
         if context.inputState.keyboardKeyPressedState(.arrowUp).isPressed {
+            _hasStarted = true
             inputThrustAmount = 1.0
         }
         
@@ -88,29 +95,34 @@ class RocketShip {
             inputThrustAmount = 0.0
         }
 
-        _rotateThrustAmount = inputRotateDirection
-        let targetRotationSpeed = Double(inputRotateDirection) * .degrees(180.0)
-        let rotationSpeedChangeSpeed: Angle = .degrees(2000.0)
-        _rotationSpeed = _rotationSpeed.moveTowardsAbsolute(targetRotationSpeed, maxDelta: rotationSpeedChangeSpeed * deltaTime)
-        _rotation += _rotationSpeed * deltaTime
+        if _hasStarted {
+            _rotateThrustAmount = inputRotateDirection
+            let targetRotationSpeed = Double(inputRotateDirection) * .degrees(180.0)
+            let rotationSpeedChangeSpeed: Angle = .degrees(2000.0)
+            _rotationSpeed = _rotationSpeed.moveTowardsAbsolute(targetRotationSpeed, maxDelta: rotationSpeedChangeSpeed * deltaTime)
+            _rotation += _rotationSpeed * deltaTime
 
-        _isThrusting = inputThrustAmount > 0.0
-        let thrustAmount = inputThrustAmount * 200.0
-        let acceleration = forwardsDirection * thrustAmount
+            _isThrusting = inputThrustAmount > 0.0
+            let thrustAmount = inputThrustAmount * 300.0
+            let acceleration = forwardsDirection * thrustAmount
 
-        _velocity += acceleration * deltaTime
-        if _fuel > 0.0 {
-            _velocity *= max(0, (1.0 - deltaTime * 0.2))
+            _velocity += acceleration * deltaTime
+            _velocity += Vector2(0, 150) * deltaTime
+            if _fuel > 0.0 {
+                _velocity *= max(0, (1.0 - deltaTime * 0.2))
+            }
+
+            _position += _velocity * deltaTime
+
+            _timeSinceFiredProjectile += deltaTime
+            _timeSinceHit += deltaTime
+
+            _energy = Math.clamp(_energy + _energyRechargeRate * deltaTime, min: 0.0, max: 100.0)
+            let fuelConsumptionRate = _thrustFuelConsumptionRate * inputThrustAmount + _rotateFuelConsumptionRate * abs(_rotateThrustAmount)
+            if !infiniteFuel {
+                _fuel = max(_fuel - fuelConsumptionRate * deltaTime, 0.0)
+            }
         }
-
-        _position += _velocity * deltaTime
-
-        _timeSinceFiredProjectile += deltaTime
-        _timeSinceHit += deltaTime
-
-        _energy = Math.clamp(_energy + _energyRechargeRate * deltaTime, min: 0.0, max: 100.0)
-        let fuelConsumptionRate = _thrustFuelConsumptionRate * inputThrustAmount + _rotateFuelConsumptionRate * abs(_rotateThrustAmount)
-        _fuel = max(_fuel - fuelConsumptionRate * deltaTime, 0.0)
 
         _bodyObject.color = Color.lerp(Color("#FF7777")!, Color("#777777")!, by: _timeSinceHit / 0.1)
 
@@ -161,6 +173,14 @@ class RocketShip {
         return false
     }
 
+    func handlePlatformCollision(_ platform: Rect) -> Bool {
+        if platform.contains(_position) {
+            applyHit(direction: Vector2(0.0, 1.0))
+            return true
+        }
+        return false
+    }
+
     func handleAsteroidCollision(_ asteroid: Asteroid) -> Bool {
         if asteroid.type == .background {
             return false
@@ -176,11 +196,17 @@ class RocketShip {
     }
 
     func applyHit(direction: Vector2) {
-        _health -= 10.0
+        if !infiniteFuel {
+            _health -= 10.0
+        }
         if !isDestroyed {
             _velocity += direction * (200.0 - Vector2.dot(direction, _velocity))
         }
         _timeSinceHit = 0.0
+    }
+
+    func addImpulse(_ impulse: Vector2) {
+        _velocity += impulse
     }
 
     func render(_ context: RenderContext) {

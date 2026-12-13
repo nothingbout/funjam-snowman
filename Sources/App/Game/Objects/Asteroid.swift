@@ -22,6 +22,20 @@ class Asteroid {
     private let _baseColor: Color
     private let _object: RenderObject
 
+    private var _prevPosition: Vector2 = .zero
+    private var _prevRotation: Angle = .zero
+
+    public var collided = false
+    public var isGrabbed = false
+    public var isSettled = false
+
+    public enum GroundObject {
+        case ground
+        case platform
+        case asteroid(Asteroid)
+    }
+    public var groundObject: GroundObject? = nil
+
     var type: AsteroidType { _type }
     var shape: AsteroidShape { _shape }
     var difficulty: Double { _difficulty }
@@ -32,12 +46,33 @@ class Asteroid {
     var baseColor: Color { _baseColor }
     var transform: Transform2D { _object.transform }
     var hitAxis: Vector2? { _hitAxis }
+    var radius: Double { _shape.containingRadius * transform.scale.x }
+    var isSnow: Bool { difficulty < 0.5 }
+
+    var bounds: Rect {
+        let radius = self.radius
+        return Rect(
+            center: _position,
+            size: Vector2(radius * 2.0, radius * 2.0)
+        )
+    }
 
     init(type: AsteroidType, shape: AsteroidShape, difficulty: Double) {
         _type = type
         _shape = shape
         _difficulty = difficulty
-        _baseColor = _type == .background ? Color("#101010")! : Color.lerp(Color("#777777")!, Color("#7777FF")!, by: difficulty)
+        // _baseColor = _type == .background ? Color("#101010")! : Color.lerp(Color("#777777")!, Color("#7777FF")!, by: difficulty)
+        if type == .background {
+            _baseColor = Color("#101010")!
+        }
+        else if difficulty < 0.5 {
+            let brightness = Double.random(in: 0.7...0.8)
+            let blueness = Double.random(in: brightness...Math.lerp(brightness, 1.0, by: 0.5))
+            _baseColor = Color(r: brightness, g: brightness, b: blueness, a: 1.0)
+        }
+        else {
+            _baseColor = Color("#4f3220")!
+        }
         _health = 50.0
         if difficulty > 0.3 {
             _health *= 5
@@ -61,9 +96,14 @@ class Asteroid {
         _baseRotationSpeed = baseRotationSpeed
         _rotationSpeed = startRotationSpeed
         _velocity = velocity
+        _prevPosition = position
+        _prevRotation = rotation
     }
 
     func update(_ context: UpdateContext) {
+        _prevPosition = _position
+        _prevRotation = _rotation
+
         let deltaTime = context.frameTime.deltaSeconds
         _rotationSpeed = _rotationSpeed.loopingMoveTowards(_baseRotationSpeed, maxDelta: _rotationSpeed.loopingDelta(from: _baseRotationSpeed).abs() * 0.2 * deltaTime)
         _rotation += _rotationSpeed * deltaTime
@@ -72,12 +112,25 @@ class Asteroid {
         _object.transform.rotation = _rotation
         _timeSinceHit += deltaTime
 
+        if _type != .background {
+            _velocity += Vector2(0, 150) * deltaTime
+        }
+
         if _type == .resource {
             _velocity *= max(0, (1.0 - deltaTime * 0.5))
             _rotationSpeed *= max(0, (1.0 - deltaTime * 0.5))
         }
 
         _object.color = Color.lerp(Color("#FF7777")!, _baseColor, by: _timeSinceHit / 0.1)
+    }
+
+    func restoreToPrevPositionAndRotation() {
+        _position = _prevPosition
+        _rotation = _prevRotation
+        _velocity = .zero
+        _rotationSpeed = .zero
+        _object.transform.translation = _position
+        _object.transform.rotation = _rotation
     }
     
     func updateAttraction(_ context: UpdateContext, targetPosition: Vector2, targetVelocity: Vector2, targetRadius: Double, 
@@ -162,7 +215,61 @@ class Asteroid {
         return nil
     }
 
-    func destroy() {
+    func handleWallCollision(_ wallP1: Vector2, _ wallP2: Vector2) -> (Bool, Vector2) {
+        var wallNormal = (wallP2 - wallP1).direction()!.turned90(towards: WindingDirection.positiveAngle)
+        var distanceFromWall = Vector2.dot(_position - wallP1, wallNormal)
+        if distanceFromWall < 0.0 {
+            wallNormal = -wallNormal
+            distanceFromWall = -distanceFromWall
+        }
+
+        if distanceFromWall > radius {
+            return (false, .zero)
+        }
+
+        if Vector2.dot(_velocity, wallNormal) > 0.0 {
+            return (false, .zero)
+        }
+
+        let wallDirection = (wallP2 - wallP1).direction()!
+        if Vector2.dot(_position, wallDirection) < Vector2.dot(wallP1, wallDirection) {
+            return _handleCornerCollision(wallP1)
+
+        }
+        if Vector2.dot(_position, wallDirection) > Vector2.dot(wallP2, wallDirection) {
+            return _handleCornerCollision(wallP2)
+        }
+
+        let impulse = -wallNormal * Vector2.dot(_velocity, wallNormal);
+        addCollisionResponseImpulse(impulse)
+        return (true, wallNormal)
+    }
+
+    private func _handleCornerCollision(_ corner: Vector2) -> (Bool, Vector2) {
+        if (_position - corner).magnitude() > radius {
+            return (false, .zero)
+        }
+
+        let cornerNormal = (_position - corner).direction()!
+        if Vector2.dot(_velocity, cornerNormal) > 0.0 {
+            return (false, .zero)
+        }
+
+        let impulse = -cornerNormal * Vector2.dot(_velocity, cornerNormal)
+        addCollisionResponseImpulse(impulse)
+        return (true, cornerNormal)
+    }
+
+    func addCollisionResponseImpulse(_ impulse: Vector2) {
+        _velocity += impulse
+        _velocity = Vector2.moveTowards(_velocity, target: .zero, maxDelta: impulse.magnitude())
+    }
+
+    func addImpulse(_ impulse: Vector2) {
+        _velocity += impulse
+    }
+
+    public func destroy() {
         _health = 0.0
     }
 

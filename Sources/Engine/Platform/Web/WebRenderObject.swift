@@ -41,6 +41,8 @@ class WebRenderObject {
         _element = document.createElement("div")
         _element.style.position = "absolute"
         _element.style.boxSizing = "border-box"
+        _element.style.lineHeight = "0.6em"
+        _element.style.textAlign = "center"
         _frameTime = frameTime
         _transform = renderObject.transform
         _relativePivot = renderObject.relativePivot

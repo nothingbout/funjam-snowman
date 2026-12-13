@@ -24,7 +24,7 @@ class AsteroidShape {
     }
 
     var cellSize: Vector2 {
-        return Vector2(_fontSize * 0.6, _fontSize)
+        return Vector2(_fontSize * 0.6, _fontSize * 0.6)
     }
 
     var shapeBounds: Rect {
@@ -35,7 +35,8 @@ class AsteroidShape {
     }
 
     var containingRadius: Double {
-        shapeBounds.size.magnitude() * 0.5
+        let size = shapeBounds.size
+        return (size.x + size.y) * 0.25
     }
 
     func positionOffset(row: Double, col: Double) -> Vector2 {
@@ -65,7 +66,7 @@ class AsteroidShape {
         _grid[index(row: row, col: col)] = type
     }
 
-    static func randomShape(rows: Int, cols: Int, resourceChance: Double) -> AsteroidShape {
+    static func randomShape(rows: Int, cols: Int, resourceChance: Double, uniform: Bool) -> AsteroidShape {
         let shape = AsteroidShape(rows: rows, cols: cols)
         let shapeRadius = Math.lerp(shape.shapeBounds.size.x, shape.shapeBounds.size.y, by: 0.5) * 0.5
         for row in 0..<shape.gridRows {
@@ -73,30 +74,41 @@ class AsteroidShape {
                 let cellPosition = shape.positionOffset(row: Double(row), col: Double(col))
                 let relativeDistanceFromCenter = cellPosition.magnitude() / shapeRadius
 
-                let filledChance = 1.0 - pow(Math.lerp(0.0, 1.0, by: relativeDistanceFromCenter), 3.0)
-                if Double.random(in: 0.0...1.0) < filledChance {
-                    let resourceChange = pow(Math.lerp(1.0, 0.0, by: relativeDistanceFromCenter), 3.0) * resourceChance
-                    if Double.random(in: 0.0...1.0) < resourceChange {
-                        shape.setCellType(row: row, col: col, type: .resource)
+                if uniform {
+                    if relativeDistanceFromCenter < 1.0 {
+                        shape.setCellType(row: row, col: col, type: Double.random(in: 0.0...1.0) < 0.5 ? .resource : .rock)
                     }
                     else {
-                        shape.setCellType(row: row, col: col, type: .rock)
+                        shape.setCellType(row: row, col: col, type: .empty)
                     }
                 }
                 else {
-                    shape.setCellType(row: row, col: col, type: .empty)
+                    let filledChance = 1.0 - pow(Math.lerp(0.0, 1.0, by: relativeDistanceFromCenter), 3.0)
+                    if Double.random(in: 0.0...1.0) < filledChance {
+                        // let resourceChange = pow(Math.lerp(1.0, 0.0, by: relativeDistanceFromCenter), 3.0) * resourceChance
+                        // if Double.random(in: 0.0...1.0) < resourceChange {
+                        //     shape.setCellType(row: row, col: col, type: .resource)
+                        // }
+                        // else {
+                        //     shape.setCellType(row: row, col: col, type: .rock)
+                        // }
+                        shape.setCellType(row: row, col: col, type: Double.random(in: 0.0...1.0) < 0.5 ? .resource : .rock)
+                    }
+                    else {
+                        shape.setCellType(row: row, col: col, type: .empty)
+                    }
                 }
             }
         }
         _ = shape.purgeDetachedCells()
 
-        for row in 0..<shape.gridRows {
-            for col in 0..<shape.gridCols {
-                if shape.isLooseResource(row: row, col: col) {
-                    shape.setCellType(row: row, col: col, type: .rock)
-                }
-            }
-        }
+        // for row in 0..<shape.gridRows {
+        //     for col in 0..<shape.gridCols {
+        //         if shape.isLooseResource(row: row, col: col) {
+        //             shape.setCellType(row: row, col: col, type: .rock)
+        //         }
+        //     }
+        // }
         return shape.compactedShape().shape
     }
 
