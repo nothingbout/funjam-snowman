@@ -18,7 +18,7 @@ class RocketShip {
     private var _timeBetweenShots: Double = 0.1
 
     private var _fuel: Double = 500.0
-    private var _thrustFuelConsumptionRate: Double = 15.0
+    private var _thrustFuelConsumptionRate: Double = 12.0
     private var _rotateFuelConsumptionRate: Double = 0.0
 
     private var _timeSinceFiredProjectile: Double = Double.infinity
@@ -196,9 +196,7 @@ class RocketShip {
     }
 
     func applyHit(direction: Vector2) {
-        if !infiniteFuel {
-            _health -= 10.0
-        }
+        _health -= 10.0
         if !isDestroyed {
             _velocity += direction * (200.0 - Vector2.dot(direction, _velocity))
         }

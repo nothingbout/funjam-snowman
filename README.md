@@ -33,6 +33,8 @@ The deploy script will do the following:
 3) Copies `./Web/dist` to `./docs`
 4) Adds and commits `./docs` to the `gh-pages` branch
 5) [OPTIONAL] Merges any persistent content on the `gh-pages-static` branch onto the `gh-pages` branch.
+    - The `gh-pages-static` branch can be used for example to serve previous versions of the app.
+    - Comment out this step from the deploy script if you don't have a `gh-pages-static` branch.
 6) Force pushes the `gh-pages` branch to the given remote
 7) Deletes the local `gh-pages` branch
 

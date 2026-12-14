@@ -20,6 +20,8 @@ class AsteroidsGameScene {
     private var _timeSincePlusResources: Double = 0.0
     
     private var _gameCompleted: Bool = false
+    private var _snowmanType: SnowmanType = .none
+    private var _paused: Bool = false
 
     var onGameOver: Event<() -> Void> = Event()
 
@@ -90,6 +92,13 @@ class AsteroidsGameScene {
 
         if context.inputState.keyboardKeyPressedState(.escape).isPressed {
             onGameOver.invoke { $0() }
+            return
+        }
+
+        if context.inputState.keyboardKeyPressedState(.enter).wasPressedThisFrame {
+            _paused = !_paused
+        }
+        if _paused {
             return
         }
 
@@ -334,7 +343,11 @@ class AsteroidsGameScene {
         // }
 
         for asteroid in _asteroids {
-            if checkIfSnowman(asteroid: asteroid, asteroidsNeededBelow: 2) {
+            let snowmanType = checkIfSnowman(asteroid: asteroid, asteroidsNeededBelow: 2, isProper: true)
+            if snowmanType != .none {
+                _snowmanType = snowmanType
+            }
+            if _snowmanType == .proper {
                 // print("snowman found")
                 _gameCompleted = true
                 _rocketShip.infiniteFuel = true
@@ -356,27 +369,35 @@ class AsteroidsGameScene {
         }
     }
 
-    func checkIfSnowman(asteroid: Asteroid, asteroidsNeededBelow: Int) -> Bool {
+    enum SnowmanType {
+        case none
+        case improper
+        case proper
+    }
+
+    func checkIfSnowman(asteroid: Asteroid, asteroidsNeededBelow: Int, isProper: Bool) -> SnowmanType {
         if !asteroid.isSettled {
-            return false
+            return .none
         }
+        var isProper = isProper
         if !asteroid.isSnow {
-            return false
+            isProper = false
         }
 
         if asteroidsNeededBelow == 0 {
             if case .platform = asteroid.groundObject {
-                return true
+                return isProper ? .proper : .improper
             }
         }
         else {
             if case .asteroid(let otherAsteroid) = asteroid.groundObject {
-                if asteroid.radius < otherAsteroid.radius {
-                    return checkIfSnowman(asteroid: otherAsteroid, asteroidsNeededBelow: asteroidsNeededBelow - 1)
+                if asteroid.radius >= otherAsteroid.radius {
+                    isProper = false
                 }
+                return checkIfSnowman(asteroid: otherAsteroid, asteroidsNeededBelow: asteroidsNeededBelow - 1, isProper: isProper)
             }
         }
-        return false
+        return .none
     }
 
     func spawnAsteroid(gridRows: Int, difficulty: Double, type: Asteroid.AsteroidType, outsideOfBounds: Bool) -> Asteroid {
@@ -550,9 +571,14 @@ class AsteroidsGameScene {
         }
 
         do {
-            let text = _gameCompleted ? 
-                "NICE!\n\n\nTHAT'S A PROPER\n\n\nSNOWMAN!" :
-                "BUILD A\n\n\nSNOWMAN"
+            let text = switch _snowmanType {
+                case .none:
+                    "BUILD A\n\n\nSNOWMAN"
+                case .improper:
+                    "THAT'S NOT A\n\n\nPROPER SNOWMAN :("
+                case .proper:
+                    "NICE!\n\n\nTHAT'S A PROPER\n\n\nSNOWMAN!"
+            }
 
             let position = _platform.center + Vector2(0.0, -70.0)
 
