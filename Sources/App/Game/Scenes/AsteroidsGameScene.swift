@@ -95,9 +95,9 @@ class AsteroidsGameScene {
             return
         }
 
-        if context.inputState.keyboardKeyPressedState(.enter).wasPressedThisFrame {
-            _paused = !_paused
-        }
+        // if context.inputState.keyboardKeyPressedState(.enter).wasPressedThisFrame {
+        //     _paused = !_paused
+        // }
         if _paused {
             return
         }
