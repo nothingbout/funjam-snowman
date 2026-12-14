@@ -21,6 +21,7 @@ class Asteroid {
     private var _health: Double
     private let _baseColor: Color
     private let _object: RenderObject
+    private var _timeSinceSpawned: Double = 0.0
 
     private var _prevPosition: Vector2 = .zero
     private var _prevRotation: Angle = .zero
@@ -48,6 +49,7 @@ class Asteroid {
     var hitAxis: Vector2? { _hitAxis }
     var radius: Double { _shape.containingRadius * transform.scale.x }
     var isSnow: Bool { difficulty < 0.5 }
+    var timeSinceSpawned: Double { _timeSinceSpawned }
 
     var bounds: Rect {
         let radius = self.radius
@@ -64,6 +66,9 @@ class Asteroid {
         // _baseColor = _type == .background ? Color("#101010")! : Color.lerp(Color("#777777")!, Color("#7777FF")!, by: difficulty)
         if type == .background {
             _baseColor = Color("#101010")!
+        }
+        else if type == .resource {
+            _baseColor = Color("#7777FF")!
         }
         else if difficulty < 0.5 {
             let brightness = Double.random(in: 0.7...0.8)
@@ -105,6 +110,7 @@ class Asteroid {
         _prevRotation = _rotation
 
         let deltaTime = context.frameTime.deltaSeconds
+        _timeSinceSpawned += deltaTime
         _rotationSpeed = _rotationSpeed.loopingMoveTowards(_baseRotationSpeed, maxDelta: _rotationSpeed.loopingDelta(from: _baseRotationSpeed).abs() * 0.2 * deltaTime)
         _rotation += _rotationSpeed * deltaTime
         _position += _velocity * deltaTime
@@ -112,14 +118,14 @@ class Asteroid {
         _object.transform.rotation = _rotation
         _timeSinceHit += deltaTime
 
-        if _type != .background {
+        if (_type != .background && _type != .resource) || _velocity.y < 50.0 {
             _velocity += Vector2(0, 150) * deltaTime
         }
 
-        if _type == .resource {
-            _velocity *= max(0, (1.0 - deltaTime * 0.5))
-            _rotationSpeed *= max(0, (1.0 - deltaTime * 0.5))
-        }
+        // if _type == .resource {
+        //     _velocity *= max(0, (1.0 - deltaTime * 0.5))
+        //     _rotationSpeed *= max(0, (1.0 - deltaTime * 0.5))
+        // }
 
         _object.color = Color.lerp(Color("#FF7777")!, _baseColor, by: _timeSinceHit / 0.1)
     }

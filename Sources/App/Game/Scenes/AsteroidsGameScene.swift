@@ -124,22 +124,25 @@ class AsteroidsGameScene {
 
             for asteroid in _asteroids {
                 asteroid.updateAttraction(context, targetPosition: _rocketShip.position, targetVelocity: _rocketShip.velocity, targetRadius: _rocketShip.shipSize * 0.5, 
-                    attractionDistance: 100.0, positionAttractionForce: 100.0, velocityAttractionForce: 0.0)
+                    attractionDistance: 200.0, positionAttractionForce: 200.0, velocityAttractionForce: 0.0)
 
                 if _rocketShip.handleAsteroidCollision(asteroid) && !_rocketShip.isDestroyed {
                     if asteroid.type == .resource {
-                        var plusResourcesCount = 1
-                        if asteroid.difficulty > 0.3 {
-                            plusResourcesCount *= 10
-                        }
-                        if asteroid.difficulty > 0.8 {
-                            plusResourcesCount *= 10
-                        }
-                        PlayerData.shared.ore += plusResourcesCount
+                        // var plusResourcesCount = 1
+                        // if asteroid.difficulty > 0.3 {
+                        //     plusResourcesCount *= 10
+                        // }
+                        // if asteroid.difficulty > 0.8 {
+                        //     plusResourcesCount *= 10
+                        // }
+                        // PlayerData.shared.ore += plusResourcesCount
                         context.soundPlayer.playSound("pop402323", volume: 0.5, pitch: 1.0 + Double(_plusResourceAsteroidsCount) / 20.0, pitchVariance: 0.0)
 
-                        _plusResourceAsteroidsCount += 1
-                        _timeSincePlusResources = 0.0
+                        // _plusResourceAsteroidsCount += 1
+                        // _timeSincePlusResources = 0.0
+                        _rocketShip.addFuel(100.0)
+
+
 
                         let effectPosition = Vector2.lerp(_rocketShip.position, asteroid.position, by: 0.5)
                         _particles.append(contentsOf: Particle.explosion(position: effectPosition, velocity: _rocketShip.velocity * 0.5,
@@ -189,11 +192,11 @@ class AsteroidsGameScene {
             projectile.update(context)
         }
 
-        // _timeToAsteroidSpawn -= context.frameTime.deltaSeconds
-        // if _timeToAsteroidSpawn <= 0.0 {
-        //     randomizeTimeToAsteroidSpawn()
-        //     _ = spawnAsteroid(gridRows: Int.random(in: 5...8), difficulty: randomAsteroidDifficulty(), type: .normal, outsideOfBounds: true)
-        // }
+        _timeToAsteroidSpawn -= context.frameTime.deltaSeconds
+        if _timeToAsteroidSpawn <= 0.0 {
+            randomizeTimeToAsteroidSpawn()
+            _ = spawnAsteroid(gridRows: 1, difficulty: 1, type: .resource, outsideOfBounds: true)
+        }
 
         for asteroid in _asteroids {
             asteroid.collided = false
@@ -226,14 +229,14 @@ class AsteroidsGameScene {
         }
 
         for (index1, asteroid1) in _asteroids.enumerated() {
-            if asteroid1.type == .background {
+            if asteroid1.type != .normal {
                 continue
             }
             for (index2, asteroid2) in _asteroids.enumerated() {
                 if index1 == index2 {
                     continue
                 }
-                if asteroid2.type == .background {
+                if asteroid2.type != .normal {
                     continue
                 }
                 if (asteroid1.position - asteroid2.position).magnitude() < asteroid1.shape.containingRadius + asteroid2.shape.containingRadius {
@@ -287,12 +290,12 @@ class AsteroidsGameScene {
         }
 
         for asteroid in _asteroids {
-            if asteroid.type != .resource && asteroid.type != .background {
-                for otherAsteroid in _asteroids {
-                    otherAsteroid.updateAttraction(context, targetPosition: asteroid.position, targetVelocity: asteroid.velocity, targetRadius: asteroid.shape.containingRadius * asteroid.transform.scale.x, 
-                        attractionDistance: 10.0, positionAttractionForce: 50.0, velocityAttractionForce: 2.0)
-                }
-            }
+            // if asteroid.type != .resource && asteroid.type != .background {
+            //     for otherAsteroid in _asteroids {
+            //         otherAsteroid.updateAttraction(context, targetPosition: asteroid.position, targetVelocity: asteroid.velocity, targetRadius: asteroid.shape.containingRadius * asteroid.transform.scale.x, 
+            //             attractionDistance: 10.0, positionAttractionForce: 50.0, velocityAttractionForce: 2.0)
+            //     }
+            // }
 
             for projectile in _projectiles {
                 if let (impactPoint, impactNormal) = asteroid.handleProjectileCollision(projectile) {
@@ -317,7 +320,7 @@ class AsteroidsGameScene {
                 }
             }
             if asteroid.wrapAround(_arenaBounds.bounds) {
-                if asteroid.type == .resource {
+                if asteroid.type == .resource && asteroid.timeSinceSpawned > 5.0 {
                     asteroid.destroy()
                 }
             }

@@ -18,7 +18,7 @@ class RocketShip {
     private var _timeBetweenShots: Double = 0.1
 
     private var _fuel: Double = 500.0
-    private var _thrustFuelConsumptionRate: Double = 12.0
+    private var _thrustFuelConsumptionRate: Double = 15.0
     private var _rotateFuelConsumptionRate: Double = 0.0
 
     private var _timeSinceFiredProjectile: Double = Double.infinity
@@ -205,6 +205,10 @@ class RocketShip {
 
     func addImpulse(_ impulse: Vector2) {
         _velocity += impulse
+    }
+
+    public func addFuel(_ amount: Double) {
+        _fuel += amount
     }
 
     func render(_ context: RenderContext) {
