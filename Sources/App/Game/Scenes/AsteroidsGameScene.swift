@@ -96,7 +96,7 @@ class AsteroidsGameScene {
 
         _timeSinceGameStarted += context.frameTime.deltaSeconds
 
-        if context.inputState.keyboardKeyPressedState(.escape).isPressed {
+        if context.inputState.keyboardKeyPressedState(.r).isPressed {
             onGameOver.invoke { $0() }
             return
         }
@@ -627,7 +627,7 @@ class AsteroidsGameScene {
         }
 
         do {
-            let text = "Press [Esc]\n\n\nto restart"
+            let text = "Press [R]\n\n\nto restart"
 
             let position = _platform.center + Vector2(0.0, 70.0)
 
