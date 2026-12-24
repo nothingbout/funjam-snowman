@@ -378,7 +378,7 @@ class AsteroidsGameScene {
             if snowmanType != .none {
                 _snowmanType = snowmanType
             }
-            if _snowmanType == .proper {
+            if _snowmanType == .proper && !_gameCompleted {
                 // print("snowman found")
                 context.soundPlayer.playSound("bas_win", volume: 0.5)
                 _gameCompleted = true
