@@ -27,6 +27,7 @@ class RocketShip {
     private var _thrustObjects: [RenderObject] = []
 
     private var _hasStarted = false
+    private var _timeSinceRocketSoundPlayed: Double = Double.infinity
 
     public var infiniteFuel = false
 
@@ -105,6 +106,16 @@ class RocketShip {
             _isThrusting = inputThrustAmount > 0.0
             let thrustAmount = inputThrustAmount * 300.0
             let acceleration = forwardsDirection * thrustAmount
+
+            _timeSinceRocketSoundPlayed += deltaTime
+            if _isThrusting && _timeSinceRocketSoundPlayed > 0.5 {
+                _timeSinceRocketSoundPlayed = 0.0
+                _ = context.soundPlayer.playSound("bas_firerocket", volume: 1.0, pitchVariance: 0.1)
+            }
+
+            if !_isThrusting {
+                _timeSinceRocketSoundPlayed = Double.infinity
+            }
 
             _velocity += acceleration * deltaTime
             _velocity += Vector2(0, 150) * deltaTime

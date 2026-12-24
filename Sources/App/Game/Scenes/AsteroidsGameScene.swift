@@ -15,14 +15,20 @@ class AsteroidsGameScene {
     private var _spawnedAsteroidCount: Int = 0
     private var _grabber: Grabber? = nil
     private var _platform: Rect = .zero
+    private var _popupTexts: [RenderObject] = []
 
     private var _plusResourceAsteroidsCount: Int = 0
     private var _timeSincePlusResources: Double = 0.0
     
+    private var _rocketShipStarted: Bool = false
+    private var _rocketShipDestroyed: Bool = false
     private var _gameCompleted: Bool = false
     private var _snowmanType: SnowmanType = .none
     private var _paused: Bool = false
 
+    var onRocketShipStarted: Event<() -> Void> = Event()
+    var onRocketShipDestroyed: Event<() -> Void> = Event()
+    var onGameCompleted: Event<() -> Void> = Event()
     var onGameOver: Event<() -> Void> = Event()
 
     init() {
@@ -102,8 +108,24 @@ class AsteroidsGameScene {
             return
         }
 
+        for popupText in _popupTexts {
+            popupText.transform.translation.y -= 35.0 * context.frameTime.deltaSeconds
+            popupText.color.a = Math.clamp01(popupText.color.a - 1.0 * context.frameTime.deltaSeconds)
+        }
+        _popupTexts.removeAll { $0.color.a <= 0.0 }
+
         if _gameCompleted {
             return
+        }
+
+        if !_rocketShipStarted && _rocketShip.hasStarted {
+            _rocketShipStarted = true
+            onRocketShipStarted.invoke { $0() }
+        }
+
+        if !_rocketShipDestroyed && _rocketShip.isDestroyed {
+            _rocketShipDestroyed = true
+            onRocketShipDestroyed.invoke { $0() }
         }
 
         if _shipDestroyed {
@@ -136,13 +158,18 @@ class AsteroidsGameScene {
                         //     plusResourcesCount *= 10
                         // }
                         // PlayerData.shared.ore += plusResourcesCount
-                        context.soundPlayer.playSound("pop402323", volume: 0.5, pitch: 1.0 + Double(_plusResourceAsteroidsCount) / 20.0, pitchVariance: 0.0)
+                        context.soundPlayer.playSound("bas_powerup", volume: 1.0, pitch: 1.0 + Double(_plusResourceAsteroidsCount) / 20.0, pitchVariance: 0.0)
 
                         // _plusResourceAsteroidsCount += 1
                         // _timeSincePlusResources = 0.0
                         _rocketShip.addFuel(100.0)
 
-
+                        let popupPosition = _rocketShip.position + Vector2(0.0, -40.0)
+                        _popupTexts.append(RenderObject(
+                            transform: Transform2D(translation: popupPosition, rotation: .zero, scale: Vector2(1.0, 1.0)),
+                            color: Color("#7777FF")!,
+                            data: .text(text: "+100 FUEL", fontSize: 20.0)
+                        ))
 
                         let effectPosition = Vector2.lerp(_rocketShip.position, asteroid.position, by: 0.5)
                         _particles.append(contentsOf: Particle.explosion(position: effectPosition, velocity: _rocketShip.velocity * 0.5,
@@ -161,6 +188,7 @@ class AsteroidsGameScene {
                     let startPosition = _rocketShip.position + direction * _rocketShip.radius
                     let velocity = direction * 800.0 + _rocketShip.velocity
                     _grabber = Grabber(rocketShip: _rocketShip, startPosition: startPosition, velocity: velocity)
+                    _ = context.soundPlayer.playSound("bas_grab", volume: 1.0)
                 }
                 else {
                     _grabber = nil
@@ -352,8 +380,10 @@ class AsteroidsGameScene {
             }
             if _snowmanType == .proper {
                 // print("snowman found")
+                context.soundPlayer.playSound("bas_win", volume: 0.5)
                 _gameCompleted = true
                 _rocketShip.infiniteFuel = true
+                onGameCompleted.invoke { $0() }
             }
         }
 
@@ -365,7 +395,7 @@ class AsteroidsGameScene {
         _particles.removeAll { $0.isDestroyed }
 
         if !_shipDestroyed && _rocketShip.isDestroyed {
-            // context.soundPlayer.playSound("death", volume: 0.5)
+            context.soundPlayer.playSound("bas_gameover", volume: 1.0)
             _particles.append(contentsOf: Particle.explosion(position: _rocketShip.position, velocity: _rocketShip.velocity, 
                 color: Color("#FF7777")!, particleSize: 24.0, particleCount: 10, minDuration: 0.2, maxDuration: 0.4))
             _shipDestroyed = true
@@ -530,6 +560,10 @@ class AsteroidsGameScene {
         //         }
         //     }
         // }
+
+        for popupText in _popupTexts {
+            context.renderer.renderObject(popupText)
+        }
 
         context.renderer.renderObject(RenderObject.rectangle(_platform, color: Color("#000000")!))
         for (p1, p2) in _platform.boundaryLineSegments() {
