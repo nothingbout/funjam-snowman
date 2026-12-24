@@ -43,7 +43,7 @@ class SceneManager {
         }
 
         for music in _fadingOutMusics {
-            music.volume -= 0.3 * context.frameTime.deltaSeconds
+            music.volume -= 2.0 * context.frameTime.deltaSeconds
             if music.volume <= 0.0 {
                 music.stop()
             }
