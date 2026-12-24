@@ -110,7 +110,7 @@ class RocketShip {
             _timeSinceRocketSoundPlayed += deltaTime
             if _isThrusting && _timeSinceRocketSoundPlayed > 0.5 {
                 _timeSinceRocketSoundPlayed = 0.0
-                _ = context.soundPlayer.playSound("bas_firerocket", volume: 1.0, pitchVariance: 0.1)
+                // _ = context.soundPlayer.playSound("bas_firerocket", volume: 1.0, pitchVariance: 0.1)
             }
 
             if !_isThrusting {
